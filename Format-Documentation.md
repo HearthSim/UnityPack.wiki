@@ -148,6 +148,55 @@ When a variable length type like an array or a string is serialized, it is seria
 
 An AssetBundle file contains a SerializedFile containing Objects which are loaded dynamically by way of scripts.  The SerializedFile in an AssetBundle container also has an AssetBundle *Object*, which contains a lookup from path name to individual objects in the bundle.  For information on how this name lookup is usually created, see the [Unity documentation](https://docs.unity3d.com/ScriptReference/AssetBundleBuild.html).
 
+### Container Format
+
+Values in this header are all big-endian unless otherwise noted.
+
+- `string signature`:  The AssetBundle file begins with a signature string, serialized with a null terminator, which can be one of `UnityFS`, `UnityWeb`, `UnityRaw`, `UnityArchive`.  The format of the rest of the container depends on this signature.
+- When signature is `UnityArchive`:  
+  (I don't have a sample of a bundle with this signature)
+  - `int64 headerOffset`: Seek to this offset to begin reading the header:
+    - `uint32 formatVersion`: Should be 5 here.
+    - `string targetVersion`
+    - `string generatorVersion`
+    - `char guid[16]`
+    - `uint32`
+    - `uint32`
+    - `uint32 storageInfoOffset`: Add to header offset and seek to begin reading the storage information:
+      - `uint32 dataOffset`
+      - `uint32 numNodes`
+      - for each node in numNodes:
+        - `uint64 dataOffset`
+        - `uint64 dataSize`
+        - `uint32 status`
+        - `string name`
+      - `uint32 numBlocks`
+      - `uint64 firstBlockOffset`
+      - for each block in numBlocks:
+        - `uint64 nextBlockOffset`: decompressed block size is calculated by subtracting the previous offset from this offset.
+      - for each block in numBlocks+1:
+        - `uint64 fileOffset`: The previous block's compressed block size is calculated by subtracting the previous offset from this offset.  This calculation is skipped for the first iteration in this loop.
+        - `uint32 compressionType`
+        - `uint32 flag_40`: &1 is synonymous with StorageBlock.flags & 0x40; no other bits have significance
+- When signature is `UnityWeb` or `UnityRaw`:
+  - `uint32 formatVersion`
+  - `string targetVersion`
+  - `string generatorVersion`
+  - When formatVersion >= 4:
+    - `char guid[16]`
+    - `uint32`
+  - `uint32 fileSize`
+  - `uint32 headerSize`: aka dataOffset
+  - `uint32 unkCount0`
+  - `uint32 unkCount1`
+  - for each i in unkCount1:
+    - `uint32 uncompressedSize`
+    - `uint32 compressedSize`
+  - When formatVersion >= 2:
+    - `uint32`
+  - When formatVersion >= 3:
+    - `uint32`
+- TODO: verify UnityRaw/UnityWeb; doc UnityFS; explain what's going on with all these different formats and how to unify them under a single interface
 
 ## Flat resource
 
