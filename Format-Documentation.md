@@ -57,6 +57,9 @@ The following list of fields is given in order of serialization.
   - For each type in numTypes:
     - `int32 classID`: Negative for script types
     - `TypeTree typeTree`
+- Object info
+- External references
+- ...
 
 ### TypeTree
 
