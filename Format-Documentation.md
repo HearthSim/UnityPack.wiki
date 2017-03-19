@@ -6,7 +6,7 @@ This page documents the internal structures of file data loaded as assets in the
 
 ## SerializedFile
 
-A SerializedFile is essentially a collection of Objects.  *`*.assets` files are of this format.  A SerializedFile is also the most important portion (`CAB-...`) of an AssetBundle file.
+A SerializedFile is essentially a collection of Objects and metadata describing how those Objects are serialized.  `*.assets` files are of this format.  A SerializedFile is also the most important portion (`CAB-...`) of an AssetBundle file.
 
 ### Header
 
@@ -68,8 +68,8 @@ This list is in order of serialization:
     - `int64 objectID`
   - Otherwise:
     - `int32 objectID`
-  - `int32 dataOffset`
-  - `int32 dataSize`
+  - `int32 dataOffset`: This is added to the `objectDataOffset` value in the header to determine the file offset to the object data.
+  - `int32 dataSize`: The size in bytes of the serialized object.
   - When version < 17:
     - `int32 typeID`
     - `int16 classID`
@@ -82,8 +82,8 @@ This list is in order of serialization:
   - When 15 <= version and version <= 16:
     - `int8`: Unknown.  Starting in version 17 this is the `int8` read in the loop over `numTypes` above.  Defaults to 0.
 - When version >= 11:
-  - `int32 numPreloads`
-  - For each preload in numPreloads:
+  - `int32 numAdds`
+  - For each add in numAdds:
     (Serialize a PPtr)
     - `int32 fileID`
     - When version >= 14:
@@ -135,6 +135,14 @@ Type and field names in the newer TypeTree format are stored not as strings dire
   - `int32 numChildren`
     - For each child in numChildren, recurse starting at `string type`  
       Note that this is explicitly listing children, as opposed to the blob format which just uses `depth` to determine child/parent relationships.
+
+### Objects
+
+Each `ObjectInfo` value found in the metadata corresponds to one of the serialized objects that make up the remainder of a `SerializedFile`.  The type of these objects can be found in the TypeTree, and the type is either a native Unity Engine type, such as Texture2D or TextAsset, or a serialized script type deriving from MonoBehaviour.  Native Unity Engine types are serialized according to native code, generally mirroring the native structure layout; a very out-of-date snapshot of the TypeTrees for these native types can be found [in a gist](https://gist.githubusercontent.com/Mischanix/7db0145e809b692b63f2/raw/0ae1905171cc38dbfb68994c3cb679c3b8bf9e0c/structs.dump).  Script types are serialized by iterating the class's serializable fields--serializable fields consist of any public fields of the class and of the class's base classes which are not marked `[NonSerialized]` and any other fields which are marked `[SerializeField]`.
+
+When a serialized field is a reference to another Object, it is serialized as a `PPtr<T>` where T inherits Object.  A PPtr consists of a `fileID` and a `pathID`.  When `fileID` is 0, it refers to the current file.  Otherwise, the PPtr refers to the file in the externalFiles array of the metadata at index `fileID - 1`.  `pathID` corresponds to the `objectID` found in the ObjectInfos section of the referenced SerializedFile.  Starting in version 14, `pathID` became a 64-bit integer, and the stream was aligned to the next 32-bit boundary before each `pathID` was serialized; before version 14, `pathID` was a 32-bit integer, and the stream was not aligned before serializing it.  In addition, 64-bit pathIDs are generally hashes, while 32-bit pathIDs are generally sequential indices.
+
+When a variable length type like an array or a string is serialized, it is serialized starting with an `int32 size` which determines the number of elements in the array, and then all of the array elements are serialized in order.  A dictionary or map is serialized as an array of pairs, i.e. `[int32 size] [[K first] [V second]] [[K first] [V second]] ...`.
 
 ## Asset Bundles
 
