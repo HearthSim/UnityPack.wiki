@@ -69,9 +69,27 @@ Type and field names in the newer TypeTree format are stored not as strings dire
   - `int32 numNodes`: Number of nodes in the tree
   - `int32 stringBufferSize`: Size in bytes of the local string buffer
   - For each node in numNodes:
-    - `int16 version`: 
-- Otherwise (version != 10 and version < 12):
-  (old format)
+    - `int16 version`: This field is never used by anything really.
+    - `int8 depth`: The depth in the tree of the current node.  Nodes of the tree are serialized depth-first, so this number will increase when the current node is a child of the previous node, will stay the same when the current node is a sibling of the previous node, and will decrease when the current node is a sibling of one of the previous node's parents.
+    - `bool array`: When true, this node is a special array node -- its first child (`size`) in the tree is the size in elements of the array, and its next child (`data`) is serialized in a loop for each element of the array.
+    - `int32 type`: The string buffer offset of the type name of this node.
+    - `int32 name`: The string buffer offset of the field name of this node.
+    - `int32 size`: The expected size in bytes when this node (including children) is serialized.  This is -1 for variable-sized fields, such as arrays or structs that have arrays as children.
+    - `int32 index`: This is just an index of the node in the flat depth-first list of nodes.
+    - `int32 flags`: Flags for serialization and miscellaneous information.
+      - 0x4000: the stream should be aligned after serializing this field
+- Otherwise (version != 10 and version < 12):  
+  (old format; fields are described above)
+  - `string type`
+  - `string name`
+  - `int32 size`
+  - `int32 index`
+  - `int32 array`: This is still a bool (0 or 1), it's just 4 bytes as opposed to the 1 byte in the blob format
+  - `int32 version`
+  - `int32 flags`
+  - `int32 numChildren`
+    - For each child in numChildren, recurse starting at `string type`  
+      Note that this is explicitly listing children, as opposed to the blob format which just uses `depth` to determine child/parent relationships.
 
 ## Asset Bundles
 
