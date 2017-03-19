@@ -106,7 +106,7 @@ This list is in order of serialization:
 
 The TypeTree describes how values in individual objects are serialized.  It is a tree structure in which each node is a struct field.  Object serialization can be performed by traversing this tree depth-first and reading or writing according to the information at each node.
 
-Type and field names in the newer TypeTree format are stored not as strings directly, but as offsets into one of two string buffers: a global string buffer, defined as a constant string in the engine; and a local string buffer, included locally in the TypeTree.  These string buffers contain null-terminated strings stored sequentially.  When the offset value has bit 31 set (i.e., is negative), that bit is masked off to get an offset in the global string buffer; when bit 31 is not set, the offset is in the local string buffer.
+Type and field names in the newer TypeTree format are stored not as strings directly, but as offsets into one of two string buffers: a global string buffer, defined as a constant string in the engine; and a local string buffer, included locally in the TypeTree.  These string buffers contain null-terminated strings stored sequentially.  When the offset value has bit 31 set (i.e., is negative), that bit is masked off to get an offset in the global string buffer; when bit 31 is not set, the offset is in the local string buffer.  A copy of the global string buffer can be found in [strings.dat](https://github.com/HearthSim/UnityPack/blob/19629fec16666d89590cc5aef4eda778e957a855/unitypack/strings.dat) (Note: github's preview strips out null bytes, and so it is very wrong).
 
 - When version == 10 or version >= 12:  
   (new compact blob format)
@@ -122,6 +122,7 @@ Type and field names in the newer TypeTree format are stored not as strings dire
     - `int32 index`: This is just an index of the node in the flat depth-first list of nodes.
     - `int32 flags`: Flags for serialization and miscellaneous information.
       - 0x4000: the stream should be aligned after serializing this field
+  - `char stringBuffer[stringBufferSize]`: The local string buffer
 - Otherwise (version != 10 and version < 12):  
   (old format; fields are described above)
   - `string type`
