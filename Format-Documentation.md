@@ -33,7 +33,7 @@ struct SerializedFileHeader {
 
 The metadata section contains some variable-length strings.  These are serialized with a null terminator; for example, "5.3.6p1" will be written `35 2E 33 2E 36 70 31 00`, 8 bytes including the null terminator.  There is no padding for alignment purposes.
 
-The following list of fields is given in order of serialization.
+This list is in order of serialization:
 
 - `string generatorVersion`: This string contains the engine version of the generator of this file, e.g. "5.3.6p1".
 - `int32 platform`: An enum value giving the platform this file was built for.  See the [RuntimePlatform enum](https://github.com/HearthSim/UnityPack/blob/c27bb37c56351a5dd47fcdc642ae88b1ca56b5dd/unitypack/enums.py#L19) for possible values.
