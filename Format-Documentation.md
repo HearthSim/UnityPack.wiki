@@ -29,6 +29,8 @@ struct SerializedFileHeader {
 - *`objectDataOffset`*: The offset in bytes from the start of the file to the beginning of serialized object data.
 - *`bigEndian`*: When true, the remainder of this file has values which are stored big-endian.  When false, the remainder of this file has values which are stored little-endian.  Again, the values in the first 0x14 bytes of the file, i.e. this header, are always big-endian; the endianness of values in the rest of the file are determined by this boolean.
 
+When version is < 9, the `bigEndian` field does not exist, the file is always big-endian, and the header is only 0x10 bytes.
+
 ### Metadata
 
 The metadata section contains some variable-length strings.  These are serialized with a null terminator; for example, "5.3.6p1" will be written `35 2E 33 2E 36 70 31 00`, 8 bytes including the null terminator.  There is no padding for alignment purposes.
@@ -57,11 +59,50 @@ This list is in order of serialization:
   - For each type in numTypes:
     - `int32 classID`: Negative for script types
     - `TypeTree typeTree`
-- Object info
-- External references
-- ...
+- When 7 <= version and version <= 13:
+  - `int32`: (unused)
+- `int32 numObjectInfos`
+- For each objectInfo in numObjectInfos:
+  - When version >= 14:
+    - Align the stream to the next 4-byte boundary (relative to the start of the metadata section)
+    - `int64 objectID`
+  - Otherwise:
+    - `int32 objectID`
+  - `int32 dataOffset`
+  - `int32 dataSize`
+  - When version < 17:
+    - `int32 typeID`
+    - `int16 classID`
+  - Otherwise:
+    - `int32 typeIndex`: an index in to the array of type information given by looping `numTypes` above.
+  - When version <= 10:
+    - `int16 isDestroyed`: (unused)
+  - When 11 <= version and version <= 16:
+    - `int16`: Unknown.  Starting in version 17 this is the `int16` read in the loop over `numTypes` above.  Defaults to 0xffff.
+  - When 15 <= version and version <= 16:
+    - `int8`: Unknown.  Starting in version 17 this is the `int8` read in the loop over `numTypes` above.  Defaults to 0.
+- When version >= 11:
+  - `int32 numPreloads`
+  - For each preload in numPreloads:
+    (Serialize a PPtr)
+    - `int32 fileID`
+    - When version >= 14:
+      - Align the stream to the next 4-byte boundary
+      - `int64 pathID`
+    - Otherwise:
+      - `int32 pathID`
+- `int32 numExternalFiles`
+- For each externalFile in numExternalFiles:
+  - When version >= 6
+    - `string assetName`
+  - When version >= 5
+    - `int32 guid[4]`
+    - `int32 type`
+  - `string fileName`
+- When version >= 5
+  `string`: Unknown, always empty.
 
-### TypeTree
+#### TypeTree
 
 The TypeTree describes how values in individual objects are serialized.  It is a tree structure in which each node is a struct field.  Object serialization can be performed by traversing this tree depth-first and reading or writing according to the information at each node.
 
