@@ -1,6 +1,6 @@
 This page documents the internal structures of file data loaded as assets in the Unity engine.  To understand what Unity does with these files, it is helpful to first know how Unity's [Entity-Component system](https://docs.unity3d.com/Manual/GameObjects.html) works, and to read the relevant public Unity documentation of serialization:
 - [Loading Resources at Runtime](https://docs.unity3d.com/Manual/LoadingResourcesatRuntime.html)
-- [Asset Bundle Internal Structure](https://docs.unity3d.com/Manual/AssetBundleInternalStructure.html)
+- [Asset Bundle Internal Structure](https://docs.unity3d.com/530/Documentation/Manual/AssetBundleInternalStructure.html)
 
 # File Types
 
