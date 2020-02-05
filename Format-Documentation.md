@@ -123,7 +123,7 @@ Type and field names in the newer TypeTree format are stored not as strings dire
     - `int32 flags`: Flags for serialization and miscellaneous information.
       - 0x4000: the stream should be aligned after serializing this field
   - `char stringBuffer[stringBufferSize]`: The local string buffer
-- Otherwise (version != 10 and version < 12):  
+- Otherwise (version == 11 or version <= 9):  
   (old format; fields are described above)
   - `string type`
   - `string name`
